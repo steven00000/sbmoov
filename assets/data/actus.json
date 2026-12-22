@@ -3,8 +3,11 @@
     {
       "id": "gala-2026-manoir-valombre",
       "title": "🕯️ Mystère au Manoir Valombre — Gala 2026",
+      "published": true,
       "date": "2026-07-05",
+      "endDate": "2026-07-05",
       "intro": "✨ SB MOOV' vous ouvre les portes du Manoir Valombre… Cette année, notre gala vous plonge dans une enquête aussi élégante que mystérieuse. Au cœur d'un bal somptueux, un crime est commis. **Huit suspects. Huit histoires. Huit raisons de douter.**",
+      "image": "/assets/img/actualites/gala-2026-manoir-valombre.jpg",
       "bullets": [
         "🔎 Qui ment ? Qui manipule ? Et surtout… qui est le coupable ?",
         "📅 Dimanche 5 juillet 2026 à 20h00",
@@ -16,8 +19,7 @@
       "link": {
         "label": "🎟️ Réserver mes billets",
         "url": "https://www.billetweb.fr/sb-moov-gala-2026-mystere-au-manoir-valombre"
-      },
-      "image": "assets/img/gala-2026-manoir-valombre.jpg"
+      }
     }
   ]
 }
