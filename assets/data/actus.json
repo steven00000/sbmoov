@@ -23,7 +23,7 @@
     },
     {
       "title": "test",
-      "published": true,
+      "published": false,
       "date": "2026-12-22",
       "endDate": "",
       "intro": "testeee",
