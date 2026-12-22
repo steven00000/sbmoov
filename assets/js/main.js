@@ -35,9 +35,18 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
     .replaceAll('"','&quot;');
 
   const md = (s='') => esc(s)
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\r?\n/g, '<br>');
 
-  const cardActu = (it) => {
+  const dateKey = (value) => {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+    const d = new Date(value + 'T00:00:00Z');
+    return !isNaN(d) && d.toISOString().slice(0,10) === value ? value : '';
+  };
+  const parts = new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date());
+  const today = ['year','month','day'].map(k => parts.find(p => p.type === k).value).join('-');
+  const isPast = it => Boolean(dateKey(it.endDate) && it.endDate < today);
+  const cardActu = (it, past = false) => {
     const title   = esc(it.title || 'Actualité');
     const intro   = md(it.intro || '');
     const outro   = md(it.outro || '');
@@ -52,7 +61,7 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
       : '';
 
     const href = it.link && it.link.url ? String(it.link.url) : '';
-    const safeLink = href && /^https?:\/\//i.test(href)
+    const safeLink = !past && href && /^https?:\/\//i.test(href)
       ? `<p><a class="link-helloasso" href="${esc(href)}" target="_blank" rel="noopener">${esc(it.link.label || 'En savoir plus')}</a></p>`
       : '';
 
@@ -70,23 +79,16 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
   };
 
   try {
-    const res = await fetch('assets/data/actus.json');
+    const res = await fetch('assets/data/actus.json', {cache:'no-cache'});
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const raw = await res.json();
     const arr = Array.isArray(raw) ? raw : Array.isArray(raw.items) ? raw.items : [];
 
-    if (!arr.length) {
-      wrap.innerHTML = `<article class="helloasso"><h3>📰 Actualités</h3><p class="muted">Aucune actualité pour le moment.</p></article>`;
-      return;
-    }
-
-    const items = arr.slice().sort((a,b) => {
-      const va = isNaN(new Date(a.date)) ? -Infinity : new Date(a.date).getTime();
-      const vb = isNaN(new Date(b.date)) ? -Infinity : new Date(b.date).getTime();
-      return vb - va;
-    }).slice(0,5);
-
-    wrap.innerHTML = items.map(cardActu).join('');
+    const items = arr.filter(it => it && it.published !== false).sort((a,b) => dateKey(b.date).localeCompare(dateKey(a.date)));
+    const current = items.filter(it => !isPast(it));
+    const past = items.filter(isPast);
+    wrap.innerHTML = (current.length ? current.map(it => cardActu(it)).join('') : '<article class="helloasso"><p class="muted">Aucune actualité pour le moment.</p></article>')
+      + (past.length ? '<details class="actus-archive" style="margin-top:20px"><summary style="cursor:pointer;padding:12px 0">Événements passés (' + past.length + ')</summary>' + past.map(it => cardActu(it, true)).join('') + '</details>' : '');
 
   } catch (err) {
     console.error('[actus] Échec :', err);
