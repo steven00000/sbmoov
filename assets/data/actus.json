@@ -20,6 +20,22 @@
         "label": "🎟️ Réserver mes billets",
         "url": "https://www.billetweb.fr/sb-moov-gala-2026-mystere-au-manoir-valombre"
       }
+    },
+    {
+      "title": "test",
+      "published": true,
+      "date": "2026-12-22",
+      "endDate": "",
+      "intro": "testeee",
+      "bullets": [
+        "vevev",
+        "vevev",
+        "vevevhhh"
+      ],
+      "link": {
+        "label": "acheter frenchfare",
+        "url": "https://steven00000.github.io/FrenchFareSiteOfficiel/"
+      }
     }
   ]
 }
