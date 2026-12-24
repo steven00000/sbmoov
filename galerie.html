@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Retrouvez les photos des spectacles et galas de SB MOOV’, classées par année.">
+  <title>Galerie des spectacles – SB MOOV’</title>
+  <link rel="icon" href="/assets/img/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    body{min-height:100vh;height:auto}
+    .gallery-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px;border-bottom:1px solid var(--border)}
+    .gallery-nav a:first-child{display:flex;align-items:center;gap:10px;font-weight:800}
+    .gallery-nav img{width:44px;height:44px;object-fit:contain}
+    .gallery-nav a:last-child{font-size:.9rem;color:var(--muted)}
+    .gallery-head{padding:clamp(35px,8vw,95px) 0 34px;border-bottom:1px solid var(--border);background:radial-gradient(ellipse at 82% 15%,#352033 0%,var(--bg) 68%)}
+    .gallery-head h1{font-size:clamp(2.2rem,7vw,4.6rem);line-height:1.04;letter-spacing:-.05em;margin:0 0 18px;font-weight:850}
+    .gallery-head p{margin:0;color:var(--muted);max-width:620px}
+    .gallery-body{padding-block:28px 64px}
+    .gallery-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+    .gallery-filter[hidden]{display:none}
+    .gallery-filter button,.gallery-back,.light-btn{font:inherit;color:var(--text);background:var(--paper);border:1px solid var(--border);border-radius:999px;cursor:pointer;padding:9px 16px}
+    .gallery-filter button[aria-pressed=true]{background:var(--brand-1);color:var(--bg);border-color:var(--brand-1);font-weight:750}
+    button:focus-visible,a:focus-visible{outline:2px solid var(--brand-1);outline-offset:4px}
+    .year-group{margin:0 0 42px}.year-group h2{font-size:1.45rem;margin:0 0 15px}
+    .album-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px}
+    .album-card{position:relative;text-align:left;background:var(--paper);border:1px solid var(--border);color:var(--text);padding:0;border-radius:20px;overflow:hidden;font:inherit;cursor:pointer}
+    .album-card:hover{border-color:var(--brand-2)}.album-card img{height:clamp(200px,30vw,340px);width:100%;object-fit:cover}
+    .album-meta{padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+    .album-meta strong{font-size:1.15rem;display:block}.album-meta small{color:var(--muted)}.album-arrow{font-size:1.6rem}
+    .album-heading{margin:22px 0}.album-heading h2{margin:0;font-size:clamp(1.7rem,5vw,2.7rem)}.album-heading p{margin:4px 0;color:var(--muted)}
+    .photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .photo-tile{background:var(--paper);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:zoom-in;padding:0;aspect-ratio:4/3}
+    .photo-tile img{width:100%;height:100%;object-fit:cover}
+    .photo-tile:hover{border-color:var(--brand-1)}
+    dialog{border:1px solid var(--border);border-radius:18px;padding:14px;background:#0b0b0f;color:var(--text);width:min(96vw,1100px);max-width:none;max-height:94dvh;overflow:auto}
+    dialog::backdrop{background:#000d}.dialog-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+    .dialog-photo{display:block;width:100%;height:min(68dvh,720px);object-fit:contain;background:#060608}
+    .dialog-actions{display:flex;justify-content:center;align-items:center;gap:12px;margin:12px 0 0}
+    .light-btn{min-width:44px;padding:8px 14px}.gallery-footer{border-top:1px solid var(--border);padding-block:22px;color:var(--muted)}
+    @media(max-width:650px){.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.album-card img{height:230px}.dialog-photo{height:58dvh}}
+  </style>
+</head>
+<body>
+  <header class="gallery-nav container">
+    <a href="/"><img src="/assets/img/logo.png" alt="">SB MOOV’</a>
+    <a href="/#media">← Retour au site</a>
+  </header>
+  <main>
+    <header class="gallery-head">
+      <div class="container">
+        <h1>Galerie des spectacles</h1>
+        <p>Revivez les plus beaux moments sur scène et retrouvez les albums photo de chaque gala.</p>
+      </div>
+    </header>
+    <div class="container gallery-body">
+      <div class="gallery-filter" id="filters" aria-label="Filtrer par année"></div>
+      <div id="gallery" aria-live="polite"><p class="muted">Chargement des albums…</p></div>
+    </div>
+  </main>
+  <footer class="gallery-footer"><div class="container">© SB MOOV’ · <a href="/admin/">Espace association</a></div></footer>
+  <dialog id="viewer" aria-label="Photo du spectacle">
+    <div class="dialog-bar"><strong id="viewer-title"></strong><button class="light-btn" id="close" type="button" aria-label="Fermer">✕</button></div>
+    <img class="dialog-photo" id="viewer-image" alt="">
+    <div class="dialog-actions"><button class="light-btn" id="prev" type="button" aria-label="Photo précédente">←</button><span id="counter"></span><button class="light-btn" id="next" type="button" aria-label="Photo suivante">→</button></div>
+  </dialog>
+  <script>
+    (() => {
+      const holder = document.getElementById('gallery');
+      const filters = document.getElementById('filters');
+      const dialog = document.getElementById('viewer');
+      const full = document.getElementById('viewer-image');
+      let albums = [], selectedYear = 'all', selectedAlbum = null, position = 0, returnFocus = null;
+      const element = (tag, cls, content) => {
+        const node = document.createElement(tag);
+        if(cls) node.className = cls;
+        if(content !== undefined) node.textContent = content;
+        return node;
+      };
+      const photoPath = value => {
+        if(typeof value !== 'string') return '';
+        try {
+          const url = new URL(value, location.origin + '/');
+          return url.origin === location.origin && url.pathname.startsWith('/assets/img/gala/') && /\.(jpe?g|png|webp)$/i.test(url.pathname) ? url.pathname : '';
+        } catch { return ''; }
+      };
+      const yearOf = value => Number.isInteger(Number(value)) && Number(value)>=1900 && Number(value)<=2100 ? String(Number(value)) : 'unknown';
+      const yearLabel = key => key === 'unknown' ? 'Année à renseigner' : key;
+      const count = n => n + (n===1?' photo':' photos');
+      const image = (src,alt) => {
+        const img = element('img');
+        img.src=src; img.alt=alt; img.loading='lazy'; img.decoding='async';
+        return img;
+      };
+      const button = (label, cls, action) => {
+        const b=element('button',cls,label); b.type='button'; b.addEventListener('click',action); return b;
+      };
+      function renderFilters(){
+        filters.replaceChildren();
+        const years=[...new Set(albums.map(a=>a.year))];
+        for(const y of ['all',...years]){
+          const b=button(y==='all'?'Toutes les années':yearLabel(y),'',()=>{selectedYear=y;renderAlbums();});
+          b.setAttribute('aria-pressed',String(selectedYear===y));
+          filters.append(b);
+        }
+      }
+      function renderAlbums(){
+        selectedAlbum=null; holder.replaceChildren(); filters.hidden=false; renderFilters();
+        const visible=albums.filter(a=>selectedYear==='all'||a.year===selectedYear);
+        if(!visible.length){holder.append(element('p','muted','Aucun album pour le moment.'));return;}
+        for(const y of [...new Set(visible.map(a=>a.year))]){
+          const group=element('section','year-group');
+          group.append(element('h2','',yearLabel(y)));
+          const grid=element('div','album-grid');
+          for(const album of visible.filter(a=>a.year===y)){
+            const card=button('','album-card',()=>renderAlbum(album));
+            card.append(image(album.photos[0],album.title));
+            const meta=element('div','album-meta'),label=element('div');
+            label.append(element('strong','',album.title),element('small','',count(album.photos.length)));
+            meta.append(label,element('span','album-arrow','→'));
+            card.append(meta); grid.append(card);
+          }
+          group.append(grid);holder.append(group);
+        }
+      }
+      function renderAlbum(album){
+        selectedAlbum=album;filters.hidden=true;holder.replaceChildren();
+        holder.append(button('← Tous les albums','gallery-back',()=>{renderAlbums();holder.scrollIntoView({block:'start'});}));
+        const header=element('div','album-heading');
+        header.append(element('h2','',album.title),element('p','',yearLabel(album.year)+' · '+count(album.photos.length))); holder.append(header);
+        const grid=element('div','photo-grid');
+        album.photos.forEach((src,i)=>{
+          const tile=button('','photo-tile',()=>openViewer(i,tile));
+          tile.setAttribute('aria-label','Agrandir la photo '+(i+1)+' de '+album.title);
+          tile.append(image(src,album.title+' – photo '+(i+1)));grid.append(tile);
+        });
+        holder.append(grid);holder.scrollIntoView({block:'start'});
+      }
+      function showPhoto(){
+        if(!selectedAlbum)return;
+        const n=selectedAlbum.photos.length;
+        position=(position+n)%n;
+        full.src=selectedAlbum.photos[position];full.alt=selectedAlbum.title+' – photo '+(position+1);
+        document.getElementById('viewer-title').textContent=selectedAlbum.title;
+        document.getElementById('counter').textContent=(position+1)+' / '+n;
+        document.getElementById('prev').disabled=n<2;document.getElementById('next').disabled=n<2;
+      }
+      function openViewer(i,trigger){position=i;returnFocus=trigger;showPhoto();dialog.showModal();}
+      document.getElementById('close').onclick=()=>dialog.close();
+      document.getElementById('prev').onclick=()=>{position--;showPhoto();};
+      document.getElementById('next').onclick=()=>{position++;showPhoto();};
+      dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();position--;showPhoto();}if(e.key==='ArrowRight'){e.preventDefault();position++;showPhoto();}});
+      dialog.addEventListener('close',()=>returnFocus?.focus());
+      dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+      let startX=0;full.addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX;},{passive:true});
+      full.addEventListener('touchend',e=>{const delta=e.changedTouches[0].clientX-startX;if(Math.abs(delta)>50){position+=delta<0?1:-1;showPhoto();}},{passive:true});
+      fetch('/assets/data/galerie.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{
+        albums=(Array.isArray(data.albums)?data.albums:[]).filter(a=>a&&a.published!==false)
+          .map(a=>({title:String(a.title||'Spectacle'),year:yearOf(a.year),photos:[...new Set((Array.isArray(a.photos)?a.photos:[]).map(photoPath).filter(Boolean))]}))
+          .filter(a=>a.photos.length).sort((a,b)=>(Number(b.year)||0)-(Number(a.year)||0));
+        renderAlbums();
+      }).catch(()=>{holder.replaceChildren(element('p','muted','Impossible de charger la galerie. Réessayez dans quelques instants.'));});
+    })();
+  </script>
+</body>
+</html>

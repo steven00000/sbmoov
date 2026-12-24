@@ -1,8 +1,16 @@
 media:
-  input: assets/img/actualites
-  output: /assets/img/actualites
-  extensions: [jpg, jpeg, png, webp]
-  rename: safe
+  - name: actualites
+    label: Photos des actualités
+    input: assets/img/actualites
+    output: /assets/img/actualites
+    extensions: [jpg, jpeg, png, webp]
+    rename: safe
+  - name: galas
+    label: Photos des spectacles
+    input: assets/img/gala
+    output: /assets/img/gala
+    extensions: [jpg, jpeg, png, webp]
+    rename: safe
 
 content:
   - name: actualites
@@ -55,6 +63,8 @@ content:
           - name: image
             label: Affiche ou photo (facultatif)
             type: image
+            options:
+              media: actualites
             description: Ajoutez une image JPG, PNG ou WebP depuis votre téléphone ou ordinateur. Choisissez de préférence une image de moins de 2 Mo.
           - name: bullets
             label: Informations pratiques (facultatif)
@@ -77,6 +87,54 @@ content:
                 pattern:
                   regex: '^$|^https?://[^\s]+$'
                   message: Copiez une adresse complète commençant par https://
+
+  - name: galerie
+    label: Galerie et carrousel
+    type: file
+    path: assets/data/galerie.json
+    format: json
+    operations:
+      delete: false
+      rename: false
+    fields:
+      - name: albums
+        label: Albums des spectacles
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{title} — {year}"
+        fields:
+          - name: title
+            label: Nom du spectacle ou du gala
+            type: string
+            required: true
+          - name: year
+            label: Année du spectacle
+            type: number
+            description: Indiquez l’année à quatre chiffres. Laissez vide uniquement si elle est inconnue.
+            options:
+              min: 1900
+              max: 2100
+              step: 1
+          - name: published
+            label: Afficher dans la galerie
+            type: boolean
+            default: true
+            description: Désactivez pour masquer l’album et ses photos sur le site.
+          - name: carousel
+            label: Mettre dans le carrousel d’accueil
+            type: boolean
+            default: true
+            description: Activez pour montrer les photos de cet album sur la page d’accueil. Désactivez pour garder l’album uniquement dans la galerie.
+          - name: photos
+            label: Photos du spectacle
+            type: image
+            options:
+              media: galas
+              multiple: true
+              unique: true
+            description: Ajoutez les photos, puis placez la plus belle en premier. Elle servira de couverture à l’album.
 
 settings:
   content:

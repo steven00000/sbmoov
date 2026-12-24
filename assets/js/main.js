@@ -110,10 +110,28 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
   // Chargement unique
   let images = [];
   try {
-    const res  = await fetch('assets/data/carousel.json');
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    images = Array.isArray(data.images) ? data.images : [];
+    const photoPath = value => {
+      if (typeof value !== 'string') return '';
+      try {
+        const url = new URL(value, location.origin + '/');
+        return url.origin === location.origin && url.pathname.startsWith('/assets/img/gala/') && /\.(jpe?g|png|webp)$/i.test(url.pathname) ? url.pathname : '';
+      } catch { return ''; }
+    };
+    const res = await fetch('assets/data/galerie.json', {cache:'no-cache'});
+    if (res.ok) {
+      const data = await res.json();
+      const albums = Array.isArray(data.albums) ? data.albums : [];
+      const seen = new Set();
+      images = albums.filter(a => a && a.published !== false && a.carousel === true)
+        .sort((a,b) => (Number(b.year)||0)-(Number(a.year)||0))
+        .flatMap(a => (Array.isArray(a.photos) ? a.photos : []).map((p,i) => ({src:photoPath(p),alt: String(a.title || 'Spectacle') + ' – photo ' + (i+1)})))
+        .filter(p => p.src && !seen.has(p.src) && seen.add(p.src));
+    } else {
+      const legacy = await fetch('assets/data/carousel.json', {cache:'no-cache'});
+      if (!legacy.ok) throw new Error('HTTP ' + legacy.status);
+      const data = await legacy.json();
+      images = (Array.isArray(data.images) ? data.images : []).map(p => ({src:photoPath(p.src),alt:p.alt})).filter(p=>p.src);
+    }
   } catch(e) {
     console.error('[carousel] JSON load failed:', e);
   }
@@ -125,7 +143,7 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
     const btnPrev = root.querySelector('.carousel-btn.prev');
 
     track.innerHTML = images.map((img, i) => {
-      const alt = (img.alt || `Photo ${i+1}`).replace(/"/g,'&quot;');
+      const alt = String(img.alt || `Photo ${i+1}`).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
       return `
         <div class="carousel-item" aria-hidden="${i===0?'false':'true'}">
           <img src="${img.src}" alt="${alt}" loading="${i===0?'eager':'lazy'}" decoding="${i===0?'sync':'async'}">
@@ -182,7 +200,7 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
     // ---- LIGHTBOX ----
     if (lightbox && imgMain && thumbsWrap && btnClose) {
       thumbsWrap.innerHTML = images.map((s,i)=>
-        `<img src="${s.src}" alt="thumb ${i+1}" data-index="${i}" loading="lazy">`
+        `<img src="${s.src}" alt="Photo ${i+1}" data-index="${i}" loading="lazy">`
       ).join('');
 
       const thumbs = Array.from(thumbsWrap.querySelectorAll('img'));
